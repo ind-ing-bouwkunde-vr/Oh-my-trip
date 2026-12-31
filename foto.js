@@ -1,7 +1,7 @@
 // Foto's: het originele bestand blijft byte voor byte bewaard in IndexedDB op dit toestel. 'mini' is een kleinere versie, alleen om te tonen.
 const FOTO=(()=>{
 let dbp;const zuiver=(t,n)=>String(t??'').slice(0,n);
-const db=()=>dbp||=new Promise((ok,nee)=>{const r=indexedDB.open('omt-fotos',1);r.onupgradeneeded=()=>{r.result.createObjectStore('meta',{keyPath:'id'}).createIndex('reis','reis');r.result.createObjectStore('orig')};r.onsuccess=()=>ok(r.result);r.onerror=()=>{dbp=null;nee(r.error)}});
+const db=()=>dbp||=new Promise((ok,nee)=>{const r=indexedDB.open(window.FOTODB||'omt-fotos',1);r.onupgradeneeded=()=>{r.result.createObjectStore('meta',{keyPath:'id'}).createIndex('reis','reis');r.result.createObjectStore('orig')};r.onsuccess=()=>ok(r.result);r.onerror=()=>{dbp=null;nee(r.error)}});
 async function tx(modus,fn){const d=await db();return new Promise((ok,nee)=>{const t=d.transaction(['meta','orig'],modus);let uit;const r=fn(t.objectStore('meta'),t.objectStore('orig'));if(r)r.onsuccess=()=>uit=r.result;t.oncomplete=()=>ok(uit);t.onerror=t.onabort=()=>nee(t.error)})}
 const lijst=async reis=>(await tx('readonly',m=>m.index('reis').getAll(reis)));
 const alles=()=>tx('readonly',m=>m.getAll());
