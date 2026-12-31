@@ -17,11 +17,11 @@ export async function start({wijzig,fout}){
   let stop=[],reizen=[],wachters=[];
   function luister(){
     stop.forEach(f=>f());stop=[];reizen=[];
-    if(!uid())return wijzig({user:null,reizen:[],uitn:[]});
+    if(!uid())return wijzig({user:null,reizen:[],uitn:[],vers:false});
     wijzig({user:{mail:mail()}});
     const lijst=s=>s.docs.map(d=>({...d.data(),...(d.data().kort||{}),id:d.id,wacht:d.metadata.hasPendingWrites})).filter(c=>c.app==='reis');
     // Een reis pas tonen als de server weet dat je lid bent, anders weigert hij de gegevens.
-    stop.push(F.onSnapshot(F.query(kal,F.where('members','array-contains',uid())),{includeMetadataChanges:true},s=>{reizen=lijst(s).filter(c=>!c.wacht||reizen.some(r=>r.id===c.id));wijzig({reizen});if(!s.metadata.fromCache||reizen.length||!navigator.onLine){wachters.forEach(f=>f());wachters=[]}},()=>fout('Je online reizen konden niet laden.')));
+    stop.push(F.onSnapshot(F.query(kal,F.where('members','array-contains',uid())),{includeMetadataChanges:true},s=>{reizen=lijst(s).filter(c=>!c.wacht||reizen.some(r=>r.id===c.id));wijzig({reizen,vers:!s.metadata.fromCache});if(!s.metadata.fromCache||reizen.length||!navigator.onLine){wachters.forEach(f=>f());wachters=[]}},()=>fout('Je online reizen konden niet laden.')));
     stop.push(F.onSnapshot(F.query(kal,F.where('invites','array-contains',mail())),s=>wijzig({uitn:lijst(s)}),()=>{}));
   }
   await klok(auth.authStateReady());luister();

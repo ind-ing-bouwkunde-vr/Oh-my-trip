@@ -5,11 +5,12 @@
 <title>Oh my trip</title>
 <meta name="claude:search" content="Reisplanner voor eender welke reis, om vooraf te plannen en onderweg te gebruiken. Je maakt een reis aan, verzamelt plekken, verdeelt ze over de dagen, vinkt een checklist af, ziet alles op een kaart en houdt de kosten bij. Met een getekend landschap per soort reis en ingebouwde uitleg. Ook: reisapp, vakantieplanner, dagplanning, itinerary, paklijst.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5bcc7">
+<meta name="theme-color" content="#ffc6cf">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&family=Caprasimo&family=Gloock&family=Reenie+Beanie&family=Righteous&family=Shrikhand&family=Unbounded:wght@700&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="boek.css">
 </head>
 <body>
 <div id="hero" hidden></div>
@@ -106,12 +107,26 @@
 <dialog id="dVraag"><h2 id="vKop"></h2><p id="vTekst"></p><div class="row"><button class="pri" type="button" id="vJa"></button><button class="sec" type="button" data-act="close">Annuleren</button></div></dialog>
 
 <dialog id="dSamen"><div id="samen"></div><p id="sMis" class="fout" role="alert" hidden></p><div class="row"><button class="sec" type="button" data-act="close">Sluiten</button></div></dialog>
+<dialog id="dFoto"><form id="fFoto"><div class="blader"><button class="chip" type="button" id="fVorige" data-act="fvorige">Vorige</button><span class="muted small" id="fTel"></span><button class="chip" type="button" id="fVolgende" data-act="fvolgende">Volgende</button></div>
+<div id="fBeeldVak"></div>
+<label>Tekstje<textarea id="fTekst" maxlength="300" placeholder="Wat wil je hiervan onthouden?"></textarea></label>
+<div class="two"><label>Dag<select id="fDag"></select></label><label>Plaats<input id="fPlek" list="fPlekken" maxlength="80" autocomplete="off" placeholder="Waar was dit?"></label></div><datalist id="fPlekken"></datalist>
+<label class="tick"><input type="checkbox" id="fKaft">Op de kaft van het fotoboek</label>
+<p class="small muted" id="fInfo"></p>
+<div class="row"><button class="pri">Bewaren</button><button class="sec" type="button" data-act="fneer">Origineel downloaden</button><button type="button" data-act="fweg">Verwijderen</button></div></form></dialog>
+
+<dialog id="dBezig"><h2 id="bKop"></h2><p id="bTekst" role="status"></p><progress id="bStand"></progress></dialog>
+
+<dialog id="dKlaar"><h2>Je fotoboek is klaar</h2><p>In het zipbestand zit het boek zelf (open fotoboek.html) en elke foto in originele kwaliteit. Stuur het naar je reisgenoten: zij kunnen de foto’s ook in hun eigen fotoboek zetten.</p><div id="klaar"></div><div class="row"><button class="sec" type="button" data-act="close">Sluiten</button></div></dialog>
+<input type="file" id="fotoKies" accept="image/*,.heic,.heif" multiple hidden><input type="file" id="zipKies" accept=".zip,application/zip" multiple hidden>
 <input type="file" id="bestand" accept=".json,application/json" hidden>
 <div id="toast" role="status" hidden></div>
 
 <script src="leaflet.js"></script>
 <script src="uitleg.js"></script>
 <script src="checklist.js"></script>
+<script src="scene.js"></script>
+<script src="foto.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
