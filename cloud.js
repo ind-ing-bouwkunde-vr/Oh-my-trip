@@ -35,7 +35,7 @@ export async function start({wijzig,fout}){
       const s=F.onSnapshot(F.collection(fs,'calendars',id,'items'),q=>{if(q.metadata.fromCache&&q.empty&&navigator.onLine)return;const m={};q.docs.forEach(d=>{if(d.id.startsWith(V))m[d.id.slice(V.length).replace('~','/')]=d.data()});geef(m)},weg);
       // Zonder internet wacht Firestore met antwoorden, maar de wijziging staat al op het toestel. Daarom niet wachten.
       const zacht=p=>{p.catch(()=>fout('Een wijziging is niet bewaard. Open de app opnieuw.'))};
-      return{stop:s,async set(p,d){if(d===null)return zacht(F.deleteDoc(ref(id,p)));zacht(F.setDoc(ref(id,p),JSON.parse(JSON.stringify(d))));if(p==='trip/reis')zacht(F.updateDoc(cal(id),{name:d.naam,kort:{naam:d.naam,start:d.start,days:d.days,sfeer:d.sfeer}}))}}},
+      return{stop:s,async set(p,d){if(d===null)return zacht(F.deleteDoc(ref(id,p)));zacht(F.setDoc(ref(id,p),JSON.parse(JSON.stringify(d))));if(p==='trip/reis')zacht(F.updateDoc(cal(id),{name:d.naam,kort:{naam:d.naam,start:d.start,days:d.days,sfeer:d.sfeer,achter:d.achter||''}}))}}},
     async maak(kort,data){
       const c=F.doc(kal);await net(F.setDoc(c,{name:kort.naam,app:'reis',kort,color:'#C81E2C',owner:uid(),ownerEmail:mail(),members:[uid()],memberEmails:{[uid()]:mail()},invites:[],created:Date.now()}));
       try{for(const s of stukken(Object.entries(data))){const b=F.writeBatch(fs);s.forEach(([p,d])=>b.set(ref(c.id,p),JSON.parse(JSON.stringify(d))));await net(b.commit())}}catch(e){F.deleteDoc(c).catch(()=>{});throw e}

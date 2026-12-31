@@ -36,13 +36,13 @@ const dagen=n=>[...Array(n).keys()].map(k=>k+1);
 const veilig=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 const PAD=/^(trip\/reis|(items|checks|opties|links|kosten)\/[\w-]{1,60})$/;
 function schoonTrip(x){x=veilig(x);return{...x,naam:String(x.naam||'Mijn reis').slice(0,60),start:isDatum(x.start)?x.start:'',days:Math.min(90,Math.max(1,x.days|0||3)),people:(Array.isArray(x.people)?x.people:[]).filter(p=>p&&p.id&&p.name).map(p=>({id:String(p.id),name:String(p.name)})),
-  sfeer:heeft(SFEER,x.sfeer)?x.sfeer:'stad',munt:/^[A-Z]{3}$/.test(x.munt)?x.munt:'EUR',p:isPunt(x.p)?x.p:null,land:/^[a-z]{2}$/.test(x.land)?x.land:'',vervoer:Array.isArray(x.vervoer)?x.vervoer.filter(v=>heeft(VERVOER,v)):[]}}
+  sfeer:heeft(SFEER,x.sfeer)?x.sfeer:'stad',achter:/^[a-z]{1,20}$/.test(x.achter)?x.achter:'',munt:/^[A-Z]{3}$/.test(x.munt)?x.munt:'EUR',p:isPunt(x.p)?x.p:null,land:/^[a-z]{2}$/.test(x.land)?x.land:'',vervoer:Array.isArray(x.vervoer)?x.vervoer.filter(v=>heeft(VERVOER,v)):[]}}
 const isPunt=p=>Array.isArray(p)&&p.length===2&&p.every(n=>typeof n==='number'&&isFinite(n));
 function lees(map){D=map;const rij=c=>Object.keys(D).filter(k=>k.startsWith(c+'/')).map(k=>({...veilig(D[k]),id:k.slice(c.length+1)}));
   trip=schoonTrip(D['trip/reis']);items=rij('items');checks=rij('checks');opt=rij('opties');links=rij('links');
   geld=rij('kosten').filter(k=>k.wie&&Number.isFinite(k.cent)&&isDatum(k.datum))}
 const lokaalLijst=()=>ls('reizen')||[];
-const kort=t=>({naam:t.naam,start:t.start,days:t.days,sfeer:t.sfeer});
+const kort=t=>({naam:t.naam,start:t.start,days:t.days,sfeer:t.sfeer,achter:t.achter||''});
 function lokaal(id){const k='d.'+id;return{set(p,d){const m=ls(k)||{};if(d===null)delete m[p];else m[p]=JSON.parse(JSON.stringify(d));ls(k,m);if(p==='trip/reis'){const l=lokaalLijst(),r=l.find(x=>x.id===id);if(r){Object.assign(r,kort(d));ls('reizen',l)}}lees(m);redraw()},lees:()=>ls(k)||{},stop(){}}}
 async function save(p,d){try{if(!bron)throw 0;await bron.set(p,d);if(!kanBewaren)note('Deze browser bewaart niets. Je reis verdwijnt als je deze pagina sluit.');return true}catch(e){toast('Bewaren lukte niet. Probeer het nog eens.');return false}}
 const strip=({id,...r})=>r,bewaar=(c,x)=>save(c+'/'+x.id,strip(x)),saveItem=i=>bewaar('items',i),saveCheck=c=>bewaar('checks',c),saveTrip=x=>save('trip/reis',{...trip,...x});
@@ -55,7 +55,9 @@ const meld=(id,t)=>{$(id).textContent=t||'';$(id).hidden=!t};
 function vraag(kop,tekst,ja,fn){$('vKop').textContent=kop;$('vTekst').textContent=tekst;$('vJa').textContent=ja;$('vJa').onclick=()=>{$('dVraag').close();fn()};$('dVraag').showModal()}
 
 /* ---- landschappen ---- */
-const scene=(s,extra='')=>`<svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true" ${extra}>${SCENE[heeft(SCENE,s)?s:'stad']()}</svg>`;
+const achterVan=(s,a)=>{const l=ACHTER[heeft(ACHTER,s)?s:'stad'];return l[heeft(l,a)?a:'basis']};
+const achterKleur=(s,a)=>{const v=achterVan(s,a);return v.sky?`--sky:${v.sky};--hk:${v.hk}`:''};
+const scene=(s,a,extra='')=>`<svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true" ${extra}>${achterVan(s,a).teken()}</svg>`;
 
 /* ---- hulpjes voor weergave ---- */
 const HART='<svg viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 8.800A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 1.800C20.500 15 12 20 12 20z"/></svg>';
@@ -76,7 +78,7 @@ const gezien=k=>(ls('gezien')||[]).includes(k);
 const tip=k=>gezien(k)?'':`<section class="tip"><p>${esc(HULP[k].kort)}</p><div class="row"><button class="pri" data-act="snap" data-k="${k}">Begrepen</button><button class="chip" data-act="hulp" data-k="${k}">Hoe werkt dit?</button></div></section>`;
 const heldKop=(h1,sub,knop)=>`<div class="knoprij">${knop}</div><h1>${esc(h1)}</h1><p>${esc(sub)}</p>`;
 let held='';
-function hero(s,html,kort){const k=s+!!kort;if(held!==k){held=k;$('hero').className=kort?'kort':'';$('hero').innerHTML=scene(s)+'<div class="in"></div>'}$('hero').lastElementChild.innerHTML=html}
+function hero(s,html,kort,a){const k=s+!!kort+(a||'');if(held!==k){held=k;$('hero').className=kort?'kort':'';$('hero').innerHTML=scene(s,a)+'<div class="in"></div>'}$('hero').lastElementChild.innerHTML=html}
 
 /* ---- overzicht van reizen ---- */
 function reizen(){
@@ -84,7 +86,7 @@ function reizen(){
   alle.sort((a,b)=>voorbij(a)-voorbij(b)||(a.start||'9').localeCompare(b.start||'9'));
   hero('stad',heldKop(alle.length?'Mijn reizen':'Oh my trip',alle.length?'Waar gaan we heen?':'Plan je reis vooraf en heb onderweg alles bij de hand.','<span></span><button class="set" data-act="uitleg">Uitleg</button>'),true);
   const uitn=wolk.uitn.map(c=>`<section class="tip"><p><b>${esc(c.ownerEmail||'Iemand')}</b> nodigt je uit voor de reis <b>${esc(c.kort?.naam||c.name||'')}</b>.</p><div class="row"><button class="pri" data-act="meedoen" data-id="${esc(c.id)}">Meedoen</button><button class="chip" data-act="weiger" data-id="${esc(c.id)}">Niet meedoen</button></div></section>`).join('');
-  const kaart=r=>{const n=r.start?between(vandaag,r.start):null;return`<button class="reis" data-sfeer="${r.sfeer}" data-act="reis" data-id="${esc(r.id)}" data-online="${r.online?1:''}">${(k=>k?`<img src="${miniUrl(k)}" alt="">`:scene(r.sfeer))(kaftVan(alleFotos.filter(f=>f.reis===r.id)))}<span><b>${esc(r.naam)}</b><span class="muted" style="padding:0">${r.start?esc(fmt(dt(r.start),{day:'numeric',month:'long',year:'numeric'})):'Nog geen datum'}, ${aantal(r.days,'dag','dagen')}</span><span class="small" style="padding:0">${voorbij(r)?'Voorbij':n==null?'':n>1?`Nog ${n} dagen`:n===1?'Morgen!':'Nu bezig'}${r.online?(n==null?'Online':', online'):''}</span></span></button>`};
+  const kaart=r=>{const n=r.start?between(vandaag,r.start):null;return`<button class="reis" data-sfeer="${r.sfeer}" style="${achterKleur(r.sfeer,r.achter)}" data-act="reis" data-id="${esc(r.id)}" data-online="${r.online?1:''}">${(k=>k?`<img src="${miniUrl(k)}" alt="">`:scene(r.sfeer,r.achter))(kaftVan(alleFotos.filter(f=>f.reis===r.id)))}<span><b>${esc(r.naam)}</b><span class="muted" style="padding:0">${r.start?esc(fmt(dt(r.start),{day:'numeric',month:'long',year:'numeric'})):'Nog geen datum'}, ${aantal(r.days,'dag','dagen')}</span><span class="small" style="padding:0">${voorbij(r)?'Voorbij':n==null?'':n>1?`Nog ${n} dagen`:n===1?'Morgen!':'Nu bezig'}${r.online?(n==null?'Online':', online'):''}</span></span></button>`};
   const wees=wezen().map(([id,l])=>`<section class="tip"><p>De reis <b>${esc(l[0].rn?.naam||'')}</b> bestaat niet meer, maar je ${l.length===1?'foto staat':l.length+' foto’s staan'} nog op dit toestel.</p><div class="row"><button class="pri" data-act="redfoto" data-id="${esc(id)}">Zet ze in een eigen reis</button></div></section>`).join('');
   return `${uitn}${wees}${alle.length?`<section><div class="head"><h2>${aantal(alle.length,'reis','reizen')}</h2><button class="pri" data-act="nieuw">Nieuwe reis</button></div><div class="wish">${alle.map(kaart).join('')}</div></section>`
   :`<section><div class="head"><h2>Zo werkt het</h2></div><ol class="stappen"><li><h3>Maak een reis</h3><p class="muted">Vul in waar je naartoe gaat en wanneer. Je krijgt meteen een checklist op maat.</p></li><li><h3>Verzamel en plan</h3><p class="muted">Bewaar plekken, laat de app ideeën zoeken en verdeel alles over je dagen.</p></li><li><h3>Neem het mee</h3><p class="muted">Onderweg zie je wat er nu komt, waar het ligt en wie nog wat moet betalen.</p></li></ol>
@@ -110,7 +112,7 @@ function vandaag(){
   else if(n<1){h1=n===0?`Morgen ${trip.naam}`:`${trip.naam}, nog ${1-n} dagen`;sub='Vertrek op '+fmt(dagVan(1))+'.'}
   else if(on){h1=trip.days===1?trip.naam:`${trip.naam}, dag ${n} van ${trip.days}`;sub=cap(fmt(dagVan(n)))+', '+L.t}
   else{h1='Dat was '+trip.naam;sub='Welkom thuis!'}
-  hero(trip.sfeer,heldKop(h1,sub,naarReizen+hulpKnop+reisKnop));
+  hero(trip.sfeer,heldKop(h1,sub,naarReizen+hulpKnop+reisKnop),false,trip.achter);
   if(on||peek)return tip('vandaag')+dag(on?n:1,on?L.t:'00:00',!on);
   const st=stappen(),klaar=st.filter(s=>s[2]).length,wens=items.filter(i=>!inPlan(i)).length,na=n>trip.days,tot=geld.filter(k=>k.soort!=='terug').reduce((a,k)=>a+k.cent,0);
   return `${tip('vandaag')}${na?`<section class="empty"><h2>Je reis zit erop</h2><p style="margin:6px 0 12px">${tot?'Jullie gaven '+eur(tot)+' uit. Kijk na of alles is terugbetaald.':'Maak er een mooi boek van met jullie foto’s.'}</p><div class="row"><button class="pri" data-tab="boek">Naar het fotoboek</button>${tot?'<button class="chip" data-tab="kosten">Naar Kosten</button>':''}</div></section>`
@@ -241,12 +243,12 @@ const planWissel=t=>`<div class="wissel">${[['plan','Planning'],['boek','Fotoboe
 const periode=()=>{if(!trip.start)return aantal(trip.days,'dag','dagen');const o={day:'numeric',month:'long',year:'numeric'};return trip.days===1?fmt(dagVan(1),o):`${fmt(dagVan(1),{day:'numeric',month:'long'})} tot ${fmt(dagVan(trip.days),o)}`};
 const delenVan=()=>perDag().map(([n,l])=>({kop:esc(n?dayName(n):'Nog geen dag'),sub:esc([...new Set(l.map(f=>f.plek).filter(Boolean))].slice(0,5).join(', ')),l}));
 const onderschrift=f=>f.tekst||f.plek?`<figcaption>${esc(f.tekst)}${f.plek?`<small>${esc(f.plek)}</small>`:''}</figcaption>`:'';
-const boekKop=()=>({titel:esc(trip.naam),sub:esc(periode()),sfeer:trip.sfeer,scene:scene(trip.sfeer)});
+const boekKop=()=>({titel:esc(trip.naam),sub:esc(periode()),sfeer:trip.sfeer,stijl:achterKleur(trip.sfeer,trip.achter),scene:scene(trip.sfeer,trip.achter)});
 function boekView(){
   const k=kaftVan(fotos);
   if(!fotos.length){const vb=(s,v,t,p)=>({w:v*100,h:100,s,tekst:t,plek:p}),l=[vb(0,1.5,'Eerste avond, meteen verliefd','Het plein'),vb(1,1,'Beste ijsje ooit','Aan de haven')];
     return`${planWissel('boek')}${tip('boek')}<section class="empty"><h2>Jullie eigen fotoboek</h2><p style="margin:6px 0 14px">Kies foto’s van je reis. De app zet ze bij de juiste dag en maakt er meteen een boek van. Jij voegt een plaats en een tekstje toe.</p><div class="row"><button class="pri" data-act="fotobij">Foto’s toevoegen</button><button class="chip" data-act="fotozip">Foto’s van een reisgenoot</button></div></section>
-    <section aria-hidden="true"><p class="muted" style="margin-bottom:12px">Zo gaat het er ongeveer uitzien:</p>${FOTO.boek({...boekKop(),kaft:'',delen:[{kop:esc(dayName(1)),l}],kiek:f=>`<div class="pr">${scene(trip.sfeer,'class="vb"')}</div>${onderschrift(f)}`})}</section>`}
+    <section aria-hidden="true"><p class="muted" style="margin-bottom:12px">Zo gaat het er ongeveer uitzien:</p>${FOTO.boek({...boekKop(),kaft:'',delen:[{kop:esc(dayName(1)),l}],kiek:f=>`<div class="pr">${scene(trip.sfeer,trip.achter,'class="vb"')}</div>${onderschrift(f)}`})}</section>`}
   return`${planWissel('boek')}${tip('boek')}<div class="boekknop"><button class="pri" data-act="fotobij">Foto’s toevoegen</button><button class="sec" data-act="boekweg">Downloaden</button><button class="chip" data-act="fotozip">Foto’s van een reisgenoot</button></div>
   ${FOTO.boek({...boekKop(),kaft:k?miniUrl(k):'',delen:delenVan(),kiek:f=>`<button class="pr" data-act="foto" data-id="${esc(f.id)}" aria-label="Foto aanpassen: ${esc(f.tekst||f.plek||f.naam)}">${f.mini?`<img src="${miniUrl(f)}" alt="" loading="lazy">`:`<span class="geen">${esc(f.naam)}<br>Dit toestel kan deze foto niet tonen. Het origineel is wel bewaard.</span>`}</button>${onderschrift(f)}`})}
   <p class="muted small">${aantal(fotos.length,'foto','foto’s')}, samen ${grootte(totaal(fotos))} in originele kwaliteit. Ze staan alleen op dit toestel.</p>`}
@@ -414,17 +416,20 @@ $('fTerug').addEventListener('submit',e=>{e.preventDefault();const oud=geld.find
 
 /* ---- vensters ---- */
 $('tVervoer').innerHTML=Object.entries(VERVOER).map(([k,t])=>`<label class="pil"><input type="checkbox" value="${k}"><span>${t}</span></label>`).join('');
+const gekozenSfeer=()=>document.querySelector('#tSfeer input:checked')?.value||'stad';
+function toonAchter(a){const s=gekozenSfeer(),l=ACHTER[s],nu=heeft(l,a)?a:'basis';$('tAchter').innerHTML=Object.entries(l).map(([k,v])=>`<label data-sfeer="${s}"><input type="radio" name="achter" value="${k}" ${k===nu?'checked':''}><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style="${v.sky?'background:'+v.sky:''}">${v.teken()}</svg><span>${v.naam}</span></label>`).join('')}
+$('tSfeer').addEventListener('change',()=>toonAchter());
 $('tSfeer').innerHTML=Object.entries(SFEER).map(([k,t])=>`<label data-sfeer="${k}"><input type="radio" name="sfeer" value="${k}">${scene(k)}<span>${t}</span></label>`).join('');
 for(const k of['iCat','kCat'])$(k).innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 function openTrip(nieuw){nieuwT=!!nieuw;const t=nieuw?schoonTrip({naam:' ',thuis:ls('thuis')??'be'}):trip;doel=null;meld('tMis');$('tGevonden').innerHTML='';$('tKop').textContent=nieuw?'Nieuwe reis':'Je reis';$('tDoel').value=nieuw?'':trip.doel||trip.naam;$('tStart').value=t.start;$('tDays').value=nieuw?'':t.days;$('tDays').placeholder=nieuw?'3':'';$('tPeople').value=t.people.map(p=>p.name).join(', ');
-  document.querySelectorAll('#tVervoer input').forEach(x=>x.checked=t.vervoer.includes(x.value));document.querySelectorAll('#tSfeer input').forEach(x=>x.checked=x.value===t.sfeer);$('tThuis').value=t.thuis||'';$('tMunt').innerHTML=muntOpties();$('tMunt').value=t.munt;$('tLijstVak').hidden=!nieuw;$('tMeer').hidden=!!nieuw;$('bWeg').textContent=reis?.online&&!cloud?.baas(reis.id)?'Reis verlaten':'Reis verwijderen';
+  document.querySelectorAll('#tVervoer input').forEach(x=>x.checked=t.vervoer.includes(x.value));document.querySelectorAll('#tSfeer input').forEach(x=>x.checked=x.value===t.sfeer);toonAchter(t.achter);$('tThuis').value=t.thuis||'';$('tMunt').innerHTML=muntOpties();$('tMunt').value=t.munt;$('tLijstVak').hidden=!nieuw;$('tMeer').hidden=!!nieuw;$('bWeg').textContent=reis?.online&&!cloud?.baas(reis.id)?'Reis verlaten':'Reis verwijderen';
   $('tWho').hidden=nieuw||trip.people.length<2;$('tMe').textContent='Dit toestel is van '+(t.people.find(p=>p.id===me)?.name||'nog niemand')+'.';$('tOk').textContent=nieuw?'Reis maken':'Bewaren';$('dTrip').showModal()}
 $('tDoel').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ACT.zoekdoel()}});$('iTitle').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ACT.zoekplek()}});
 $('fTrip').addEventListener('submit',async e=>{e.preventDefault();const tekst=$('tDoel').value.trim();if(!tekst){meld('tMis','Vul in waar je naartoe gaat.');return $('tDoel').focus()}
   const names=[...new Set($('tPeople').value.split(/[,;]/).map(s=>s.trim().slice(0,40)).filter(Boolean))],P=nieuwT?[]:trip.people;
   const people=names.map((name,k)=>{const s=P.find(p=>p.name===name)||(names.length===P.length&&!names.includes(P[k].name)?P[k]:null);return{id:s?.id||'p'+uid(),name}});
   const zelfde=!nieuwT&&tekst===(trip.doel||trip.naam),plek=doel?{naam:doel.naam,doel:tekst,p:doel.p,land:doel.land}:zelfde?{}:{naam:cap(tekst.split(',')[0]),doel:tekst,p:null,land:''};
-  const x={...plek,start:$('tStart').value,days:Math.min(90,Math.max(1,+$('tDays').value||3)),people,vervoer:[...document.querySelectorAll('#tVervoer input:checked')].map(i=>i.value),sfeer:document.querySelector('#tSfeer input:checked')?.value||'stad',thuis:$('tThuis').value,munt:$('tMunt').value};
+  const x={...plek,start:$('tStart').value,days:Math.min(90,Math.max(1,+$('tDays').value||3)),people,vervoer:[...document.querySelectorAll('#tVervoer input:checked')].map(i=>i.value),sfeer:gekozenSfeer(),achter:document.querySelector('#tAchter input:checked')?.value||'',thuis:$('tThuis').value,munt:$('tMunt').value};
   ls('thuis',x.thuis);
   if(nieuwT){const t=schoonTrip(x),m={'trip/reis':t};if($('tLijst').checked)Object.assign(m,Object.fromEntries(maakLijst(t)));$('dTrip').close();openReis(nieuweReis(m));if(people.length===1){me=people[0].id;ls('ik.'+reis.id,me)}}
   else if(await saveTrip(x)){$('dTrip').close();if(doel)gepast=null}});
@@ -486,7 +491,7 @@ const TITLES={boek:'Fotoboek',ideeen:'Ideeën',links:'Links',opties:'Vervoer en 
 const VIEW={reizen,boek:boekView,uitleg,vandaag,plan,wensen,ideeen,links:linksView,opties,lijst,kosten};
 function draw(){
   if(!reis&&!['reizen','uitleg'].includes(tab))tab='reizen';
-  const los=!reis||tab==='uitleg',held=los||tab==='vandaag';document.body.classList.toggle('los',los);document.documentElement.dataset.sfeer=tab==='uitleg'?'zee':reis?trip.sfeer:'stad';
+  const los=!reis||tab==='uitleg',held=los||tab==='vandaag';document.body.classList.toggle('los',los);document.documentElement.dataset.sfeer=tab==='uitleg'?'zee':reis?trip.sfeer:'stad';document.documentElement.style.cssText=reis&&tab!=='uitleg'?achterKleur(trip.sfeer,trip.achter):'';
   document.title=reis?trip.naam+' · Oh my trip':'Oh my trip';$('nav').hidden=los;$('hero').hidden=!held;$('top').hidden=held;$('title').textContent=TITLES[tab]||'';if(!held)$('topknop').innerHTML=naarReizen+hulpKnop+reisKnop;
   document.querySelectorAll('#nav button').forEach(b=>b.dataset.tab===({boek:'plan',opties:'vandaag',links:'wensen',ideeen:'wensen'}[tab]||tab)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('view').hidden=tab==='kaart';$('mapv').hidden=tab!=='kaart';if(tab==='kaart')return kaart();
