@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Oh my trip</title>
+<meta name="claude:search" content="Reisplanner voor eender welke reis, om vooraf te plannen en onderweg te gebruiken. Je maakt een reis aan, verzamelt plekken, verdeelt ze over de dagen, vinkt een checklist af, ziet alles op een kaart en houdt de kosten bij. Met een getekend landschap per soort reis en ingebouwde uitleg. Ook: reisapp, vakantieplanner, dagplanning, itinerary, paklijst.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5bcc7">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="hero" hidden></div>
+<header id="top" hidden><div class="in"><h1 id="title"></h1><div class="row" id="topknop"></div></div></header>
+<div id="note" role="status" hidden><div class="in"></div></div>
+<main class="in" id="view"><p class="muted">De app wordt geladen…</p></main>
+
+<div class="in" id="mapv" hidden>
+  <div id="kaarttip"></div>
+  <div class="chips" id="soort"></div>
+  <div class="kol"><div><div id="map"></div>
+    <div class="kaartrij"><div class="row"><button class="pri" id="bGeo" data-act="geo">Toon waar ik ben</button><button class="chip" id="bIdee" data-act="idee" aria-pressed="false">Toon ook ideeën</button></div>
+    <label><span class="small muted">Of kies zelf vanaf waar je de afstand wil zien</span><select id="basis"></select></label></div></div>
+  <section><h2 id="buurtkop">Op de kaart</h2><p class="muted small" id="buurtnota"></p><ul class="list" id="buurt"></ul></section></div>
+</div>
+
+<nav id="nav" aria-label="Onderdelen" hidden><div>
+<button data-tab="vandaag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Vandaag</button>
+<button data-tab="plan"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v5M16 2v5"/></svg>Dagen</button>
+<button data-tab="kaart"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.500 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/></svg>Kaart</button>
+<button data-tab="wensen"><svg viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 8.800A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 1.800C20.500 15 12 20 12 20z"/></svg>Wensen</button>
+<button data-tab="lijst"><svg viewBox="0 0 24 24"><path d="M4 6l2 2 3-4M4 14l2 2 3-4M13 6h8M13 14h8M13 20h8"/></svg>Checklist</button>
+<button data-tab="kosten"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16 8.500a5 5 0 1 0 0 7M6.500 11h6.500M6.500 13.500h6"/></svg>Kosten</button>
+</div></nav>
+
+<!-- Reis maken of aanpassen -->
+<dialog id="dTrip"><form id="fTrip" novalidate><h2 id="tKop">Nieuwe reis</h2>
+<label>Waar ga je naartoe?<span class="zoek"><input id="tDoel" maxlength="60" autocomplete="off" placeholder="Stad, streek of land"><button class="sec" type="button" data-act="zoekdoel">Zoek</button></span></label>
+<div id="tGevonden" class="keuzes" role="status"></div>
+<div class="two"><label>Eerste dag<input id="tStart" type="date"></label><label>Aantal dagen<input id="tDays" type="number" min="1" max="90" inputmode="numeric"></label></div>
+<p class="small muted">Weet je de datum nog niet? Laat ze leeg, dan heten je dagen gewoon Dag 1, Dag 2 …</p>
+<label>Wie gaat er mee?<input id="tPeople" placeholder="Voornamen, met een komma ertussen" autocomplete="off" maxlength="300"></label>
+<fieldset><legend>Hoe reis je?</legend><div class="row" id="tVervoer"></div></fieldset>
+<fieldset><legend>Wat voor reis is het?</legend><div class="sfeer" id="tSfeer"></div></fieldset>
+<div class="two"><label>Ik woon in<select id="tThuis"><option value="be">België</option><option value="nl">Nederland</option><option value="">Ander land</option></select></label><label>Munt ter plaatse<select id="tMunt"></select></label></div>
+<label class="tick" id="tLijstVak"><input type="checkbox" id="tLijst" checked>Zet alvast een checklist op maat klaar</label>
+<div class="row" id="tWho"><span id="tMe"></span><button class="sec" type="button" data-act="wissel">Wijzigen</button></div>
+<p id="tMis" class="fout" role="alert" hidden></p>
+<div class="row"><button class="pri" id="tOk">Bewaren</button><button class="sec" type="button" data-act="close">Annuleren</button></div>
+<div id="tMeer"><h3>Meer met deze reis</h3><div class="row"><button class="sec" type="button" data-act="samen">Samen plannen</button><button class="sec" type="button" data-act="kopie">Reservekopie bewaren</button><button class="sec" type="button" data-act="reisweg" id="bWeg">Reis verwijderen</button></div></div>
+</form></dialog>
+
+<dialog id="dItem"><form id="fItem"><h2 id="itemKop">Plek toevoegen</h2>
+<label>Naam<span class="zoek"><input id="iTitle" required maxlength="80" autocomplete="off" placeholder="Bijvoorbeeld: museum of restaurant"><button class="sec" type="button" data-act="zoekplek">Zoek</button></span></label>
+<div id="iGevonden" class="keuzes" role="status"></div>
+<div class="two"><label>Soort<select id="iCat"></select></label><label>Buurt of plaats<input id="iArea" list="buurten" maxlength="50" autocomplete="off" placeholder="Mag leeg blijven"></label></div><datalist id="buurten"></datalist>
+<div class="two"><label>Dag<select id="iDay"></select></label><label>Uur<input id="iTime" type="time"></label></div>
+<label>Notitie<textarea id="iNote" maxlength="600" placeholder="Boekingsnummer, prijs, wat je er wil doen"></textarea></label>
+<label>Link<input id="iLink" inputmode="url" autocomplete="off" placeholder="https://"></label>
+<label class="tick"><input type="checkbox" id="iBooked">Geboekt of tickets in orde</label>
+<div class="row"><button class="pri">Bewaren</button><button class="sec" type="button" data-act="close">Annuleren</button><button type="button" id="iDel" data-act="delitem">Verwijderen</button></div></form></dialog>
+
+<dialog id="dOpt"><form id="fOpt"><h2 id="oKop"></h2>
+<label>Naam<input id="oTitle" required maxlength="80" autocomplete="off"></label>
+<div class="two"><label>Prijs in euro<input id="oPrijs" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><label>Die prijs is<select id="oPer"><option value="samen">voor iedereen samen</option><option value="persoon">per persoon</option></select></label></div>
+<div class="two" id="oVerblijf"><label>Eerste nacht<select id="oDag"></select></label><label>Aantal nachten<input id="oNacht" type="number" min="1" max="90" inputmode="numeric"></label></div>
+<label id="oAdresVak">Adres<span class="zoek"><input id="oAdres" autocomplete="off" maxlength="160"><button class="sec" type="button" data-act="zoekadres">Zoek</button></span></label>
+<div id="oGevonden" class="keuzes" role="status"></div>
+<label>Notitie<textarea id="oInfo" maxlength="600" placeholder="Uren, vluchtnummer, inchecken vanaf …"></textarea></label><label>Link<input id="oLink" inputmode="url" autocomplete="off" placeholder="https://"></label>
+<p id="oMis" class="fout" role="alert" hidden></p>
+<div class="row"><button class="pri">Bewaren</button><button class="sec" type="button" data-act="close">Annuleren</button><button type="button" id="oDel" data-act="optweg">Verwijderen</button></div></form></dialog>
+
+<dialog id="dTip"><form id="fTip"><h2 id="kKop"></h2>
+<label>Link<input id="kUrl" required inputmode="url" autocomplete="off" placeholder="TikTok, Instagram, YouTube of een website"></label>
+<label>Waarover gaat het?<input id="kTitle" required maxlength="120" autocomplete="off" placeholder="Bijvoorbeeld: beste ijsjes van de stad"></label>
+<label>Soort<select id="kCat"></select></label>
+<p id="kMis" class="fout" role="alert" hidden></p>
+<div class="row"><button class="pri">Bewaren</button><button class="sec" type="button" data-act="close">Annuleren</button><button type="button" id="kDel" data-act="tipweg">Verwijderen</button></div></form></dialog>
+
+<dialog id="dKijk"><h2 id="kijkKop"></h2><iframe id="speler" title="Video" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
+<div class="row"><button class="pri" type="button" data-act="close">Sluiten</button><a class="btn" id="kijkLink" target="_blank" rel="noopener">Openen op de site</a></div></dialog>
+
+<dialog id="dKost"><form id="fKost"><h2 id="gKop"></h2>
+<label>Waarvoor?<input id="gWat" required maxlength="80" autocomplete="off" placeholder="Bijvoorbeeld: avondeten"></label>
+<div class="two"><label>Bedrag<input id="gBedrag" required inputmode="decimal" autocomplete="off" placeholder="0,00"></label><label>Munt<select id="gMunt"></select></label></div>
+<div id="gKoersVak"><label><span id="gKoersL"></span><input id="gKoers" inputmode="decimal" autocomplete="off"></label><p class="small muted" id="gOm"></p></div>
+<div class="two"><label>Wie betaalde?<select id="gWie"></select></label><label>Datum<input id="gDatum" type="date" required></label></div>
+<fieldset><legend>Voor wie?</legend><div id="gVoor"></div><label class="tick"><input type="checkbox" id="gEigen">Ieder een ander bedrag</label></fieldset>
+<p id="gMis" class="fout" role="alert" hidden></p>
+<div class="row"><button class="pri">Bewaren</button><button class="sec" type="button" data-act="close">Annuleren</button><button type="button" id="gDel" data-act="kostweg">Verwijderen</button></div></form></dialog>
+
+<dialog id="dTerug"><form id="fTerug"><h2>Terugbetaling</h2>
+<div class="two"><label>Van<select id="rVan"></select></label><label>Aan<select id="rNaar"></select></label></div>
+<div class="two"><label>Bedrag in euro<input id="rBedrag" required inputmode="decimal" autocomplete="off"></label><label>Datum<input id="rDatum" type="date" required></label></div>
+<p class="small muted">De app betaalt niets zelf. Je noteert hier wat al is overgeschreven of cash gegeven.</p>
+<p id="rMis" class="fout" role="alert" hidden></p>
+<div class="row"><button class="pri">Bewaren</button><button class="sec" type="button" data-act="close">Annuleren</button><button type="button" id="rDel" data-act="kostweg">Verwijderen</button></div></form></dialog>
+
+<dialog id="dWho"><h2>Wie ben jij?</h2><p class="muted">Zo komen hartjes en kosten op de juiste naam. Dit toestel onthoudt het.</p><div class="row" id="who"></div>
+<form id="fWho" class="add"><input id="wNaam" maxlength="40" autocomplete="off" placeholder="Staat je naam er niet bij?" aria-label="Je naam"><button class="sec">Voeg toe</button></form></dialog>
+
+<dialog id="dHulp"><div id="hulp"></div><div class="row"><button class="pri" type="button" data-act="close">Begrepen</button><button class="sec" type="button" data-act="uitleg">Volledige uitleg</button></div></dialog>
+
+<dialog id="dVraag"><h2 id="vKop"></h2><p id="vTekst"></p><div class="row"><button class="pri" type="button" id="vJa"></button><button class="sec" type="button" data-act="close">Annuleren</button></div></dialog>
+
+<dialog id="dSamen"><div id="samen"></div><p id="sMis" class="fout" role="alert" hidden></p><div class="row"><button class="sec" type="button" data-act="close">Sluiten</button></div></dialog>
+<input type="file" id="bestand" accept=".json,application/json" hidden>
+<div id="toast" role="status" hidden></div>
+
+<script src="leaflet.js"></script>
+<script src="uitleg.js"></script>
+<script src="checklist.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
